@@ -130,8 +130,8 @@
                 <!-- MESEJ TUTUP SISTEM (BARU) -->
                 <div id="parent-closed-message" class="hidden text-center p-8 bg-gray-100 rounded-lg shadow-inner border border-gray-200 mb-8">
                     <div class="text-4xl mb-4">🔒</div>
-                    <h3 class="text-xl font-bold text-gray-700">Sistem Ditutup Sementara</h3>
-                    <p class="text-gray-500">Fungsi semakan sedang dikemaskini. Sila cuba sebentar lagi.</p>
+                    <h3 class="text-xl font-bold text-gray-700">Sistem Ditutup</h3>
+                    <p class="text-gray-500">Fungsi semakan tidak beroperasi.</p>
                 </div>
 
                 <div id="menuBilik" class="hidden flex flex-col sm:flex-row gap-2 sm:space-x-2 bg-gray-200 p-1 rounded-lg">
@@ -1350,3 +1350,4 @@
     <script> document.addEventListener('DOMContentLoaded', () => { const toggleBilik = document.getElementById('toggle-bilikUjian'); const toggleCarian = document.getElementById('toggle-carianKeputusan'); const menuContainer = document.getElementById('menuBilik'); const checkAndUpdateMenuVisibility = () => { if (!menuContainer) return; const isBilikVisible = localStorage.getItem('parent_view_bilikUjian') === 'true'; const isCarianVisible = localStorage.getItem('parent_view_carianKeputusan') !== 'false'; if (isBilikVisible && isCarianVisible) { menuContainer.style.display = 'flex'; } else { menuContainer.style.display = 'none'; } }; if (toggleBilik) { toggleBilik.addEventListener('click', checkAndUpdateMenuVisibility); } if (toggleCarian) { toggleCarian.addEventListener('click', checkAndUpdateMenuVisibility); } setTimeout(checkAndUpdateMenuVisibility, 100); }); </script>
 </body>
 </html>
+
