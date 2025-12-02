@@ -447,7 +447,7 @@
                             </div>
                         </div>
 
-                        <!-- Panel Maklum Balas (DIKEMASKINI: TAMBAH L/P) -->
+                        <!-- Panel Maklum Balas (DIKEMASKINI: TAMBAH CARD BELUM SAH) -->
                         <div id="admin-panel-feedback" class="admin-main-panel hidden space-y-8">
                             <div class="flex justify-between items-center border-b pb-4">
                                 <h3 class="text-2xl font-bold text-navy">Analisis Maklum Balas</h3>
@@ -480,6 +480,14 @@
                                     <p class="text-xs text-orange-600 mb-2">(Status: RAYUAN, Respon: TOLAK)</p>
                                     <div class="text-sm text-orange-700 mb-4 font-semibold">L <span id="feedback-rayuan-tolak-L">0</span> | P <span id="feedback-rayuan-tolak-P">0</span></div>
                                     <div class="text-5xl font-extrabold text-orange-700" id="feedback-rayuan-tolak">0</div>
+                                </div>
+                                
+                                <!-- Card 5 (BARU): BELUM BUAT PENGESAHAN -->
+                                <div onclick="showFeedbackList('PENDING', 'PENDING', 'SENARAI: BELUM BUAT PENGESAHAN (DITERIMA)')" class="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-lg p-6 text-center shadow-lg border border-indigo-200 cursor-pointer hover:shadow-xl hover:scale-105 transition-transform col-span-1 sm:col-span-2">
+                                     <div class="text-indigo-800 font-bold text-xl mb-2">JUMLAH MURID BELUM BUAT PENGESAHAN</div>
+                                     <p class="text-xs text-indigo-600 mb-2">(Status: DITERIMA, Respon: TIADA)</p>
+                                     <div class="text-sm text-indigo-700 mb-4 font-semibold">L <span id="feedback-belum-sah-L">0</span> | P <span id="feedback-belum-sah-P">0</span></div>
+                                     <div class="text-5xl font-extrabold text-indigo-700" id="feedback-belum-sah-count">0</div>
                                 </div>
                             </div>
 
@@ -1075,14 +1083,63 @@
 
         function showAdminFilteredTable(filterKey, filterValue, title) { currentAdminFilter = { key: filterKey, value: filterValue, title: title }; renderFilteredAdminTable(); const tableArea = document.getElementById('admin-table-area'); tableArea.classList.remove('hidden'); tableArea.scrollIntoView({ behavior: 'smooth' }); }
         function showFeedbackList(actionFilter, responseFilter, title) { currentFeedbackFilter = { action: actionFilter, response: responseFilter, title: title }; const tableArea = document.getElementById('feedback-table-area'); tableArea.classList.remove('hidden'); document.getElementById('feedback-table-heading').textContent = title; renderFeedbackTable(); tableArea.scrollIntoView({ behavior: 'smooth' }); }
-        function renderFeedbackTable() { if (!currentFeedbackFilter.action) return; let filteredStudents = studentsData.filter(s => s.action === currentFeedbackFilter.action && s.response === currentFeedbackFilter.response); const searchTerm = document.getElementById("feedback-search").value.toLowerCase(); if (searchTerm) { filteredStudents = filteredStudents.filter(student => student.name.toLowerCase().includes(searchTerm) || String(student.ic).includes(searchTerm)); } 
-        // Use feedback specific dropdown logic
-        sortStudentGroup(filteredStudents, "feedback-ranking-subject");
-        const tableBody = document.getElementById("feedback-table-body"); let tableHTML = ""; if (filteredStudents.length > 0) { filteredStudents.forEach((student, index) => { tableHTML += generateStudentRowHTML(student, index + 1); }); } else { tableHTML = `<tr><td colspan="17" class="text-center py-8 text-gray-500">Tiada rekod dijumpai untuk kategori ini.</td></tr>`; } tableBody.innerHTML = tableHTML; }
-        function downloadFeedbackPDF() { if (!currentFeedbackFilter.action) return; const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'mm', 'a4'); const mainTitle = "SMA AL-KHAIRIAH AL-ISLAMIAH MERSING"; const subTitle = currentFeedbackFilter.title || "ANALISIS MAKLUM BALAS"; doc.setFontSize(14); doc.text(mainTitle, 14, 15); doc.setFontSize(12); doc.text(subTitle, 14, 22); doc.setFontSize(10); doc.text("Tarikh Cetakan: " + new Date().toLocaleDateString(), 14, 28); let filteredStudents = studentsData.filter(s => s.action === currentFeedbackFilter.action && s.response === currentFeedbackFilter.response); const searchTerm = document.getElementById("feedback-search").value.toLowerCase(); if (searchTerm) { filteredStudents = filteredStudents.filter(student => student.name.toLowerCase().includes(searchTerm) || String(student.ic).includes(searchTerm)); } 
-        // Use feedback specific dropdown logic
-        sortStudentGroup(filteredStudents, "feedback-ranking-subject");
-        const tableBody = filteredStudents.map((s, index) => { const total = calculateTotal(s); const percent = calculatePercentage(total); return [ index + 1, s.name.toUpperCase(), s.ic, Math.round(s.bm), Math.round(s.bi), Math.round(s.ba), Math.round(s.math), (s.upkk || "-").toUpperCase(), Math.round(s.quran), Math.round(s.hafazan), s.pajsk.toFixed(1), total.toFixed(2), percent.toFixed(2) + "%", (s.status || "").toUpperCase() ]; }); doc.autoTable({ head: [['BIL', 'NAMA', 'NO. KP', 'BM\n(30)', 'BI\n(20)', 'BA\n(30)', 'MAT\n(20)', 'UPKK', 'QURAN\n(10)', 'HFZ\n(10)', 'PAJSK\n(10)', 'JUMLAH', '%', 'STATUS']], body: tableBody, startY: 35, theme: 'grid', headStyles: { fillColor: [30, 58, 138], textColor: 255, fontSize: 9, halign: 'center', valign: 'middle' }, styles: { fontSize: 8, cellPadding: 2, valign: 'middle' }, columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 25 }, 11: { halign: 'center', fontStyle: 'bold' }, 12: { halign: 'center', fontStyle: 'bold' } } }); const safeTitle = subTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase(); doc.save(`Analisis_${safeTitle}.pdf`); }
+        
+        // --- UPDATED RENDER FEEDBACK TABLE FOR PENDING LOGIC ---
+        function renderFeedbackTable() { 
+            if (!currentFeedbackFilter.action) return; 
+            
+            let filteredStudents = [];
+            
+            // SPECIAL LOGIC FOR "PENDING" (BELUM SAH) - HANYA DITERIMA
+            if (currentFeedbackFilter.action === 'PENDING') {
+                filteredStudents = studentsData.filter(s => 
+                    s.action === 'DITERIMA' && 
+                    (!s.response || (s.response !== 'TERIMA' && s.response !== 'TOLAK'))
+                );
+            } else {
+                // NORMAL LOGIC
+                filteredStudents = studentsData.filter(s => s.action === currentFeedbackFilter.action && s.response === currentFeedbackFilter.response); 
+            }
+
+            const searchTerm = document.getElementById("feedback-search").value.toLowerCase(); 
+            if (searchTerm) { 
+                filteredStudents = filteredStudents.filter(student => student.name.toLowerCase().includes(searchTerm) || String(student.ic).includes(searchTerm)); 
+            } 
+            
+            // Use feedback specific dropdown logic
+            sortStudentGroup(filteredStudents, "feedback-ranking-subject");
+            
+            const tableBody = document.getElementById("feedback-table-body"); 
+            let tableHTML = ""; 
+            if (filteredStudents.length > 0) { 
+                filteredStudents.forEach((student, index) => { tableHTML += generateStudentRowHTML(student, index + 1); }); 
+            } else { 
+                tableHTML = `<tr><td colspan="17" class="text-center py-8 text-gray-500">Tiada rekod dijumpai untuk kategori ini.</td></tr>`; 
+            } 
+            tableBody.innerHTML = tableHTML; 
+        }
+
+        // --- UPDATED PDF FEEDBACK FOR PENDING LOGIC ---
+        function downloadFeedbackPDF() { 
+            if (!currentFeedbackFilter.action) return; 
+            const { jsPDF } = window.jspdf; const doc = new jsPDF('l', 'mm', 'a4'); const mainTitle = "SMA AL-KHAIRIAH AL-ISLAMIAH MERSING"; const subTitle = currentFeedbackFilter.title || "ANALISIS MAKLUM BALAS"; doc.setFontSize(14); doc.text(mainTitle, 14, 15); doc.setFontSize(12); doc.text(subTitle, 14, 22); doc.setFontSize(10); doc.text("Tarikh Cetakan: " + new Date().toLocaleDateString(), 14, 28); 
+            
+            let filteredStudents = [];
+            // SPECIAL LOGIC FOR "PENDING" (BELUM SAH) - HANYA DITERIMA
+            if (currentFeedbackFilter.action === 'PENDING') {
+                filteredStudents = studentsData.filter(s => 
+                    s.action === 'DITERIMA' && 
+                    (!s.response || (s.response !== 'TERIMA' && s.response !== 'TOLAK'))
+                );
+            } else {
+                filteredStudents = studentsData.filter(s => s.action === currentFeedbackFilter.action && s.response === currentFeedbackFilter.response);
+            }
+
+            const searchTerm = document.getElementById("feedback-search").value.toLowerCase(); if (searchTerm) { filteredStudents = filteredStudents.filter(student => student.name.toLowerCase().includes(searchTerm) || String(student.ic).includes(searchTerm)); } 
+            // Use feedback specific dropdown logic
+            sortStudentGroup(filteredStudents, "feedback-ranking-subject");
+            const tableBody = filteredStudents.map((s, index) => { const total = calculateTotal(s); const percent = calculatePercentage(total); return [ index + 1, s.name.toUpperCase(), s.ic, Math.round(s.bm), Math.round(s.bi), Math.round(s.ba), Math.round(s.math), (s.upkk || "-").toUpperCase(), Math.round(s.quran), Math.round(s.hafazan), s.pajsk.toFixed(1), total.toFixed(2), percent.toFixed(2) + "%", (s.status || "").toUpperCase() ]; }); doc.autoTable({ head: [['BIL', 'NAMA', 'NO. KP', 'BM\n(30)', 'BI\n(20)', 'BA\n(30)', 'MAT\n(20)', 'UPKK', 'QURAN\n(10)', 'HFZ\n(10)', 'PAJSK\n(10)', 'JUMLAH', '%', 'STATUS']], body: tableBody, startY: 35, theme: 'grid', headStyles: { fillColor: [30, 58, 138], textColor: 255, fontSize: 9, halign: 'center', valign: 'middle' }, styles: { fontSize: 8, cellPadding: 2, valign: 'middle' }, columnStyles: { 0: { halign: 'center', cellWidth: 10 }, 1: { cellWidth: 'auto' }, 2: { cellWidth: 25 }, 11: { halign: 'center', fontStyle: 'bold' }, 12: { halign: 'center', fontStyle: 'bold' } } }); const safeTitle = subTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase(); doc.save(`Analisis_${safeTitle}.pdf`); 
+        }
         
         // --- HELPER UNTUK UPKK RANKING (TERBALIK: A=6) ---
         function getUpkkStats(upkkStr) {
@@ -1135,7 +1192,7 @@
         function updateAction(uniqueId, action) { const student = studentsData.find(s => s.uniqueId === uniqueId); if (student) { student.action = action; updateStatistics(); } }
         function updateStatistics(){ const totalStudents = studentsData.length; const totalLelaki = studentsData.filter(s => s.gender === 'lelaki').length; const totalPerempuan = totalStudents - totalLelaki; const diterima = studentsData.filter(s => s.action === 'DITERIMA'); const ditolak = studentsData.filter(s => s.action === 'DITOLAK'); const rayuan = studentsData.filter(s => s.action === 'RAYUAN'); document.getElementById("diterima-count").textContent = diterima.length; document.getElementById("diterima-lelaki").textContent = diterima.filter(s => s.gender === 'lelaki').length; document.getElementById("diterima-perempuan").textContent = diterima.filter(s => s.gender === 'perempuan').length; document.getElementById("ditolak-count").textContent = ditolak.length; document.getElementById("ditolak-lelaki").textContent = ditolak.filter(s => s.gender === 'lelaki').length; document.getElementById("ditolak-perempuan").textContent = ditolak.filter(s => s.gender === 'perempuan').length; document.getElementById("rayuan-count").textContent = rayuan.length; document.getElementById("rayuan-lelaki").textContent = rayuan.filter(s => s.gender === 'lelaki').length; document.getElementById("rayuan-perempuan").textContent = rayuan.filter(s => s.gender === 'perempuan').length; document.getElementById("total-students").textContent = totalStudents; document.getElementById("total-lelaki").textContent = totalLelaki; document.getElementById("total-perempuan").textContent = totalPerempuan; const cemerlang = studentsData.filter(s => s.status === 'CEMERLANG'); const baik = studentsData.filter(s => s.status === 'BAIK'); const lulus = studentsData.filter(s => s.status === 'LULUS'); const gagal = studentsData.filter(s => s.status === 'GAGAL'); document.getElementById("cemerlang-count").textContent = cemerlang.length; document.getElementById("cemerlang-lelaki").textContent = cemerlang.filter(s => s.gender === 'lelaki').length; document.getElementById("cemerlang-perempuan").textContent = cemerlang.filter(s => s.gender === 'perempuan').length; document.getElementById("baik-count").textContent = baik.length; document.getElementById("baik-lelaki").textContent = baik.filter(s => s.gender === 'lelaki').length; document.getElementById("baik-perempuan").textContent = baik.filter(s => s.gender === 'perempuan').length; document.getElementById("lulus-count").textContent = lulus.length; document.getElementById("lulus-lelaki").textContent = lulus.filter(s => s.gender === 'lelaki').length; document.getElementById("lulus-perempuan").textContent = lulus.filter(s => s.gender === 'perempuan').length; document.getElementById("gagal-count").textContent = gagal.length; document.getElementById("gagal-lelaki").textContent = gagal.filter(s => s.gender === 'lelaki').length; document.getElementById("gagal-perempuan").textContent = gagal.filter(s => s.gender === 'perempuan').length; document.getElementById("total-students-gred").textContent = totalStudents; document.getElementById("total-lelaki-gred").textContent = totalLelaki; document.getElementById("total-perempuan-gred").textContent = totalPerempuan; }
         
-        // --- UPDATED: FEEDBACK STATISTICS WITH GENDER BREAKDOWN ---
+        // --- UPDATED: FEEDBACK STATISTICS WITH GENDER BREAKDOWN & PENDING (DITERIMA ONLY) ---
         function updateFeedbackStatistics() { 
             // 1. FILTER LISTS
             const muridTerimaList = studentsData.filter(s => s.action === 'DITERIMA' && s.response === 'TERIMA');
@@ -1143,11 +1200,20 @@
             const rayuanTerimaList = studentsData.filter(s => s.action === 'RAYUAN' && s.response === 'TERIMA');
             const rayuanTolakList = studentsData.filter(s => s.action === 'RAYUAN' && s.response === 'TOLAK');
 
+            // NEW: PENDING LIST (Status DITERIMA ONLY but NO RESPONSE)
+            const pendingList = studentsData.filter(s => 
+                s.action === 'DITERIMA' && 
+                (!s.response || (s.response !== 'TERIMA' && s.response !== 'TOLAK'))
+            );
+
             // 2. UPDATE TOTAL COUNTS
             document.getElementById('feedback-murid-terima').textContent = muridTerimaList.length;
             document.getElementById('feedback-murid-tolak').textContent = muridTolakList.length;
             document.getElementById('feedback-rayuan-terima').textContent = rayuanTerimaList.length;
             document.getElementById('feedback-rayuan-tolak').textContent = rayuanTolakList.length;
+            
+            // NEW: UPDATE PENDING COUNT
+            document.getElementById('feedback-belum-sah-count').textContent = pendingList.length;
 
             // 3. UPDATE GENDER COUNTS (L/P)
             // Helper to count males
@@ -1172,6 +1238,11 @@
             const rtoL = countMale(rayuanTolakList);
             document.getElementById('feedback-rayuan-tolak-L').textContent = rtoL;
             document.getElementById('feedback-rayuan-tolak-P').textContent = rayuanTolakList.length - rtoL;
+            
+            // NEW: Pending L/P
+            const pL = countMale(pendingList);
+            document.getElementById('feedback-belum-sah-L').textContent = pL;
+            document.getElementById('feedback-belum-sah-P').textContent = pendingList.length - pL;
         }
 
         function filterTeacherTable(){loadTeacherTable()}
@@ -1310,7 +1381,7 @@
         async function saveAnnouncementFromBox(btn) { 
             const id = document.getElementById('input-announcement-id').value; 
             const dateVal = document.getElementById('input-announcement-date').value; 
-            // Read innerHTML from editable divs
+            // Read innerHTML instead of value to keep HTML tags
             const titleVal = document.getElementById('input-announcement-title').innerHTML; 
             const contentVal = document.getElementById('input-announcement-content').innerHTML; 
             const catVal = document.getElementById('input-announcement-category').value; 
@@ -1350,4 +1421,3 @@
     <script> document.addEventListener('DOMContentLoaded', () => { const toggleBilik = document.getElementById('toggle-bilikUjian'); const toggleCarian = document.getElementById('toggle-carianKeputusan'); const menuContainer = document.getElementById('menuBilik'); const checkAndUpdateMenuVisibility = () => { if (!menuContainer) return; const isBilikVisible = localStorage.getItem('parent_view_bilikUjian') === 'true'; const isCarianVisible = localStorage.getItem('parent_view_carianKeputusan') !== 'false'; if (isBilikVisible && isCarianVisible) { menuContainer.style.display = 'flex'; } else { menuContainer.style.display = 'none'; } }; if (toggleBilik) { toggleBilik.addEventListener('click', checkAndUpdateMenuVisibility); } if (toggleCarian) { toggleCarian.addEventListener('click', checkAndUpdateMenuVisibility); } setTimeout(checkAndUpdateMenuVisibility, 100); }); </script>
 </body>
 </html>
-
